@@ -37,6 +37,17 @@ default_upload_folder = (
     if os.getenv("VERCEL")
     else os.path.join(app.root_path, "uploads")
 )
+
+
+def get_session_instance_id():
+    configured_instance_id = os.getenv("SESSION_INSTANCE_ID")
+    if configured_instance_id:
+        return configured_instance_id
+    if os.getenv("VERCEL") == "1":
+        return os.getenv("VERCEL_URL") or os.getenv("VERCEL_DEPLOYMENT_ID") or secrets.token_urlsafe(32)
+    return secrets.token_urlsafe(32)
+
+
 IS_PRODUCTION = (
     os.getenv("APP_ENV", "").lower() == "production"
     or os.getenv("VERCEL_ENV", "").lower() in {"production", "preview"}
@@ -80,7 +91,7 @@ if IS_PRODUCTION and (
     raise RuntimeError("PUBLIC_BASE_URL must be an HTTPS URL in production")
 app.config.update(
     SECRET_KEY=configured_secret or secrets.token_urlsafe(48),
-    SESSION_INSTANCE_ID=secrets.token_urlsafe(32),
+    SESSION_INSTANCE_ID=get_session_instance_id(),
     APP_ENV="production" if IS_PRODUCTION else "development",
     DATABASE=os.getenv("DATABASE_PATH", os.path.join(app.root_path, "pcms.db")),
     DATABASE_URL=os.getenv("DATABASE_URL") or os.getenv("SUPABASE_DB_URL"),

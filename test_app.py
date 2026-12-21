@@ -160,6 +160,19 @@ class PCMSAcceptanceTests(unittest.TestCase):
         finally:
             app_module.app.config["SESSION_INSTANCE_ID"] = original_instance_id
 
+    def test_vercel_session_instance_id_uses_stable_deployment_url(self):
+        with patch.dict(os.environ, {
+            "SESSION_INSTANCE_ID": "",
+            "VERCEL": "1",
+            "VERCEL_URL": "deployment-123.vercel.app",
+        }):
+            with patch.object(app_module.secrets, "token_urlsafe") as generate_id:
+                self.assertEqual(
+                    app_module.get_session_instance_id(),
+                    "deployment-123.vercel.app",
+                )
+                generate_id.assert_not_called()
+
     def test_login_page_does_not_show_local_demo_accounts_or_prefilled_passwords(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
