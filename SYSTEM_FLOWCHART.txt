@@ -1,0 +1,217 @@
+DYNATOS VENTURES PETTY CASH VOUCHER SYSTEM
+SYSTEM FLOWCHART
+
+This text file contains a Mermaid flowchart and a simple ASCII workflow.
+The Mermaid version can be pasted into Mermaid-compatible Markdown viewers.
+
+MAIN SYSTEM FLOWCHART
+=====================
+
+flowchart TD
+    A[Start] --> B[Open the system]
+    B --> C{Signed in?}
+    C -- No --> D[Enter email and password]
+    D --> E{Valid active account and access?}
+    E -- No --> F[Show authentication error]
+    F --> D
+    E -- Yes --> G[Create secure session]
+    C -- Yes --> G
+
+    G --> H[Open Dashboard]
+    H --> I{Select transaction or administration menu}
+
+    I --> J[Petty Cash Fund]
+    J --> J1[Operations Manager creates or maintains fund]
+    J1 --> J2[Assign active cashier]
+    J2 --> J3[Post opening balance to cash ledger]
+
+    I --> K[Cash Voucher]
+    K --> K1[Cashier or Accountant creates Draft voucher]
+    K1 --> K2[System generates PCV number and PDF]
+    K2 --> K3[Submit voucher]
+    K3 --> K4[Accountant independent review]
+    K4 --> K5{Reviewer result}
+    K5 -- Return --> K6[Returned For Adjustment]
+    K6 --> K1
+    K5 -- Review complete --> K7[Pending Approval]
+    K7 --> K8[Operations Manager decision]
+    K8 --> K9{Approval decision}
+    K9 -- Decline --> K10[Declined with reason]
+    K9 -- Approve or reduce --> K11[Approved]
+    K11 --> K12[Print voucher]
+    K12 --> K13[Assigned cashier releases cash; receiver signs]
+    K13 --> K14[Post exactly one cash-disbursement ledger entry]
+    K14 --> K15[Released]
+    K15 --> K16[Cashier or Accountant uploads signed voucher]
+    K16 --> K17[Accountant verifies documents]
+    K17 --> K18[Add voucher to liquidation]
+
+    I --> L[Replenishment]
+    L --> L1[Cashier, Accountant, or Operations Manager creates slip]
+    L1 --> L2[Enter source, particulars, and supporting documents]
+    L2 --> L3{Initiated by Operations Manager?}
+    L3 -- Yes --> L4[Operations Manager authorizes directly]
+    L3 -- No --> L5[Cashier or Accountant submits]
+    L5 --> L6[Operations Manager approves or declines]
+    L6 --> L7{Decision}
+    L7 -- Returned --> L8[Correct and resubmit]
+    L8 --> L5
+    L7 -- Declined --> L9[Stop; record reason]
+    L7 -- Approved --> L10[Approved]
+    L4 --> L10
+    L10 --> L11[Cashier records actual amount received]
+    L11 --> L12[Pending Validation]
+    L12 --> L13[Accountant independently verifies source, receipt, and documents]
+    L13 --> L14[Validate and post actual amount]
+    L14 --> L15[Cash ledger balance increases]
+
+    I --> M[Cash Advance]
+    M --> M1[Cashier or Accountant creates request]
+    M1 --> M2[Operations Manager approves, adjusts, or declines]
+    M2 --> M3{Decision}
+    M3 -- Decline --> M4[Stop; notification includes reason]
+    M3 -- Approve --> M5[Cashier releases approved cash]
+    M5 --> M6[Post cash-advance ledger entry]
+    M6 --> M7[Employee submits liquidation with receipts]
+    M7 --> M8[Accountant verifies liquidation]
+    M8 --> M9{Outstanding amount remains?}
+    M9 -- Yes --> M10[Partially Liquidated]
+    M10 --> M7
+    M9 -- No --> M11[Liquidated]
+
+    I --> N[Liquidation and Reconciliation]
+    N --> N1[Cashier prepares liquidation]
+    N1 --> N2[Count physical cash]
+    N2 --> N3{Cash variance?}
+    N3 -- Yes --> N4[Enter mandatory variance explanation]
+    N3 -- No --> N5[No variance explanation required]
+    N4 --> N6[Operations Manager validates liquidation]
+    N5 --> N6
+    N6 --> N7[Validate released voucher/liquidation records]
+
+    I --> O[Reports and Audit]
+    O --> O1[Select Excel or PDF report]
+    O1 --> O2[Apply date, fund, center, payee, category, or status filters]
+    O2 --> O3[Download report]
+    O --> O4[View notifications, documents, ledger, repository, and audit trail]
+
+    I --> P[Administration]
+    P --> P1[Operations Manager manages users and roles]
+    P1 --> P2[Assign authorized funds to cashiers]
+    P2 --> P3[Configure categories, business centers, requirements, and permissions]
+
+    O4 --> Q[End of session]
+    P3 --> Q
+    Q --> R[Sign out]
+
+
+ASCII WORKFLOW
+==============
+
+SIGN-IN
+-------
+[Open system]
+      |
+      v
+[Sign in] --> [Invalid / inactive account] --> [Try again]
+      |
+      v
+[Dashboard; menus depend on role and permissions]
+
+
+CASH VOUCHER
+------------
+[Create Draft]
+      |
+      v
+[Submit] --> [Accountant Review] --> [Return for correction]
+      |                                      |
+      v                                      v
+[Pending Approval] <---------------- [Correct and resubmit]
+      |
+      v
+[Operations Manager Approve / Decline]
+      |
+      +--> [Declined] --> [Stop]
+      |
+      v
+[Approved]
+      |
+      v
+[Print voucher]
+      |
+      v
+[Cashier releases cash; receiver signs voucher]
+      |
+      v
+[Ledger decreases exactly once]
+      |
+      v
+[Cashier or Accountant uploads signed voucher]
+      |
+      v
+[Accountant verification] --> [Liquidation]
+
+
+REPLENISHMENT
+-------------
+[Create slip and supporting documents]
+      |
+      v
+[Management-initiated?] -- Yes --> [Operations Manager authorizes]
+      |                                    |
+      No                                   |
+      v                                    |
+[Submit to Operations Manager]            |
+      |                                    |
+      v                                    |
+[Approve / Adjust / Decline / Return]     |
+      |                                    |
+      +--> Approved <----------------------+
+      |
+      v
+[Cashier records actual receipt]
+      |
+      v
+[Accountant independently validates]
+      |
+      v
+[Post actual amount to cash ledger]
+
+
+CASH ADVANCE
+------------
+[Create request]
+      |
+      v
+[Operations Manager approve / adjust / decline]
+      |
+      v
+[Cashier releases approved amount]
+      |
+      v
+[Cash advance outstanding]
+      |
+      v
+[Submit expenses and receipts]
+      |
+      v
+[Accountant verification]
+      |
+      +--> [Outstanding remains] --> [Continue liquidation]
+      |
+      v
+[Liquidated]
+
+
+KEY CONTROL POINTS
+==================
+
+1. Users can only see and act on functions granted by role and permission.
+2. Cashiers can only access assigned petty cash funds.
+3. Voucher preparation, review, and approval should be performed by different users.
+4. Replenishments require an official source, control number, source details, and supporting documents.
+5. Accountants perform independent replenishment receipt validation before ledger posting.
+6. Ledger releases and replenishment postings are recorded as auditable transactions.
+7. Declines, returns, variance explanations, and overrides require remarks.
+8. All significant actions are preserved in audit history.

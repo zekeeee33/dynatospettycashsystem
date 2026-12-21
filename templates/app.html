@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dynatos Petty Cash System</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img class="sidebar-logo" src="/static/images/dynatos-logo.png" alt="Dynatos Ventures Company Incorporated">
+    </div>
+    <nav aria-label="Main navigation">
+      <button class="nav-item active" data-view="dashboard">Dashboard</button>
+      <details class="nav-group" open>
+        <summary>Cash operations</summary>
+        <button class="nav-item" data-view="funds" data-permission="fund.view">Petty Cash Funds</button>
+        <button class="nav-item" data-view="vouchers" data-permission="voucher.view">Cash Vouchers</button>
+        <button class="nav-item" data-view="advances" data-permission="advance.view">Cash Advances</button>
+        <button class="nav-item" data-view="replenishments" data-permission="replenishment.view">Replenishment slips</button>
+      </details>
+      <details class="nav-group">
+        <summary>Review &amp; controls</summary>
+        <button class="nav-item" data-view="notifications">Notifications</button>
+        <button class="nav-item" data-view="approvals" data-permission="voucher.review">Approvals</button>
+        <button class="nav-item" data-view="adjustments" data-permission="voucher.adjust">Adjustments</button>
+        <button class="nav-item" data-view="liquidations" data-permission="liquidation.prepare">Liquidation</button>
+        <button class="nav-item" data-view="reconciliation" data-permission="cash_reconciliation.perform">Cash Reconciliation</button>
+        <button class="nav-item" data-view="overrides" data-permission="override.request">Override Management</button>
+      </details>
+      <details class="nav-group">
+        <summary>Records &amp; reports</summary>
+        <button class="nav-item" data-view="repository" data-permission="document.view">Virtual PCV Repository</button>
+        <button class="nav-item" data-view="ledger" data-permission="ledger.view">Cash Ledger</button>
+        <button class="nav-item" data-view="documents" data-permission="document.view">Documents</button>
+        <button class="nav-item" data-view="reports" data-permission="reports.view">Reports</button>
+        <button class="nav-item" data-view="audit" data-permission="audit.view">Audit Trail</button>
+      </details>
+      <details class="nav-group">
+        <summary>Administration</summary>
+        <button class="nav-item" data-view="users" data-permission="users.manage">User Management</button>
+        <button class="nav-item" data-view="settings" data-permission="settings.manage">System Settings</button>
+      </details>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-avatar" id="userAvatar">U</div>
+      <div class="user-meta"><strong id="userName"></strong><span id="userRole"></span></div>
+      <button class="icon-btn" id="logoutBtn" title="Sign out">↗</button>
+    </div>
+  </aside>
+  <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="Close navigation"></button>
+  <main class="main-shell" id="mainContent">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <div>
+        <p id="todayLabel"></p>
+        <h1 id="pageTitle">Dashboard</h1>
+      </div>
+      <div class="top-actions">
+        <button class="secondary-btn" id="refreshBtn" type="button">Refresh</button>
+        <button class="secondary-btn theme-toggle" type="button" data-theme-toggle aria-pressed="false">Dark mode</button>
+        <button class="secondary-btn sound-toggle" id="soundToggle" type="button" aria-pressed="true" aria-label="Turn notification sounds off">Sound: on</button>
+        <button class="secondary-btn notification-toggle" id="notificationBtn" type="button" aria-label="Notifications">
+          Notifications <span class="notification-count" id="notificationCount" hidden>0</span>
+        </button>
+        <button class="primary-btn" id="createBtn" type="button">New voucher</button>
+      </div>
+    </header>
+    <section class="content" id="content" aria-live="polite" aria-busy="false"></section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="voucherDialog">
+    <form method="dialog" id="voucherForm">
+      <div class="dialog-header"><div><p>Petty Cash Voucher</p><h2>Prepare voucher</h2></div><button value="cancel" class="icon-btn" aria-label="Close">×</button></div>
+      <div class="form-grid">
+        <label>Fund<select name="fund_id" id="fundSelect" required></select></label>
+        <label>Transaction date<input type="date" name="transaction_date" id="transactionDate" required></label>
+        <label>Requestor<input name="requestor" required></label>
+        <label>Department<input name="department" required></label>
+        <label>Payee<input name="payee" required></label>
+        <label>Expense category<select name="category_id" id="categorySelect" required></select></label>
+        <label>Reference number<input name="reference_number"></label>
+        <label>Amount requested<input type="number" name="amount_requested" step="0.01" min="0.01" required></label>
+        <label class="span-2">Particulars<textarea name="particulars" required></textarea></label>
+      </div>
+      <div class="dialog-actions"><button value="cancel" class="secondary-btn">Cancel</button><button value="submit" class="primary-btn" id="saveVoucherBtn">Create voucher</button></div>
+    </form>
+  </dialog>
+  <dialog id="fundDialog">
+    <form id="fundForm">
+      <div class="dialog-header">
+        <div><p>Petty Cash Fund</p><h2>Create fund</h2></div>
+        <button type="button" class="icon-btn" id="closeFundDialog" aria-label="Close">×</button>
+      </div>
+      <div class="form-grid">
+        <label>Business center
+          <select name="business_center_id" id="fundBusinessCenter" required></select>
+        </label>
+        <label>Fund code
+          <input name="fund_code" id="fundCode" maxlength="40" required>
+        </label>
+        <label class="span-2">Fund name
+          <input name="fund_name" maxlength="120" required>
+        </label>
+        <label>Authorized amount
+          <input type="number" name="authorized_amount" step="0.01" min="0.01" required>
+        </label>
+        <label>Assigned cashier
+          <select name="assigned_cashier_id" id="fundCashier">
+            <option value="">No cashier assigned</option>
+          </select>
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-btn" id="cancelFundDialog">Cancel</button>
+        <button type="submit" class="primary-btn" id="saveFundBtn">Create fund</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="actionDialog">
+    <form id="actionForm">
+      <div class="dialog-header">
+        <div><p id="actionDialogEyebrow">System action</p><h2 id="actionDialogTitle">Confirm action</h2></div>
+        <button type="button" class="icon-btn" id="closeActionDialog" aria-label="Close">×</button>
+      </div>
+      <div class="form-grid" id="actionDialogFields"></div>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-btn" id="cancelActionDialog">Cancel</button>
+        <button type="submit" class="primary-btn" id="submitActionDialog">Continue</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="/static/js/app.js?v=20261221"></script>
+</body>
+</html>
+

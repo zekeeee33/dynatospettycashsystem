@@ -1,0 +1,399 @@
+DYNATOS VENTURES PETTY CASH VOUCHER SYSTEM
+USER AND SYSTEM INSTRUCTIONS
+
+1. PURPOSE
+-----------
+This system prepares, reviews, approves, releases, replenishes, liquidates, reconciles,
+and reports petty cash transactions. It records permanent transaction history and
+role-based audit activity for financial controls.
+
+
+2. STARTING THE SYSTEM LOCALLY
+------------------------------
+Requirements:
+- Windows PowerShell
+- Python and the packages listed in requirements.txt
+- SQLite for local development, or PostgreSQL when configured
+
+Setup:
+1. Open PowerShell in the system project folder.
+2. Create an environment: python -m venv .venv
+3. Activate it: .\.venv\Scripts\Activate.ps1
+4. Install packages: pip install -r requirements.txt
+5. Start the application: python app.py
+6. Open http://127.0.0.1:5000 in a browser.
+7. Sign in with an account created or linked by an Operations Manager or administrator.
+
+Stop the server with Ctrl+C in PowerShell.
+
+Production deployments use PostgreSQL and Waitress instead of the Flask development server.
+Apply schema.sql and configure environment variables before starting production.
+Keep database credentials, secret keys, and storage keys out of source files and browser code.
+
+
+3. SIGNING IN
+-------------
+1. Enter the registered email address.
+2. Enter the password.
+3. Select Sign in.
+4. Use the theme button to switch light or dark mode.
+5. The system can temporarily lock repeated failed sign-in attempts for the same account and IP.
+6. Use Notifications to open workflow updates.
+7. Use the logout button to end the session.
+
+Demo accounts are not enabled unless PCMS_DEMO_MODE=1 is set in a disposable local environment.
+
+
+4. USER ROLES
+-------------
+OPERATIONS MANAGER
+- Creates and manages petty cash funds.
+- Assigns active cashiers to funds.
+- Approves or declines vouchers and replenishments.
+- Approves, adjusts, or declines cash advances.
+- Validates liquidations.
+- Manages users, roles, settings, permissions, overrides, and adjustment decisions.
+- Views reports and the audit trail.
+
+ACCOUNTANT
+- Can prepare vouchers and replenishments.
+- Reviews submitted vouchers.
+- Verifies and validates documents.
+- Independently validates received replenishments before posting.
+- Verifies advance liquidations.
+- Views permitted records and reports.
+
+CASHIER
+- Can prepare and submit vouchers and replenishments.
+- Works only with assigned petty cash funds.
+- Releases approved vouchers and advances.
+- Records replenishment amounts actually received.
+- Prepares liquidations and reconciliations.
+- Uploads and manages permitted supporting documents.
+
+Access is additionally controlled by permissions. Hidden menu items indicate unavailable functions.
+
+
+5. DASHBOARD
+------------
+The Dashboard summarizes petty cash activity and provides a starting point for tasks.
+Use Refresh to reload the current view.
+Use Notifications to read workflow messages.
+Unread notifications poll periodically; open notifications are refreshed when changes arrive.
+Notification sound requires one click to activate audio in the browser tab.
+Use the left navigation to open cash operations, review controls, records, reports, or administration.
+
+
+6. PETTY CASH FUND WORKFLOW
+----------------------------
+Only an Operations Manager normally creates funds.
+
+1. Open Petty Cash Funds.
+2. Create the fund with a unique fund code, fund name, business center, and authorized amount.
+3. Assign an active cashier when appropriate.
+4. Confirm that the fund status is Active.
+5. The opening balance is posted once to the cash ledger.
+
+Cashiers cannot use a fund unless it is assigned to them or the fund is assigned as otherwise permitted
+by the system configuration.
+
+
+7. PETTY CASH VOUCHER WORKFLOW
+------------------------------
+Prepare
+1. Open Cash Vouchers.
+2. Select New voucher or the related create control.
+3. Select an authorized and active petty cash fund.
+4. Enter transaction date, requestor, department, payee, category, particulars, and amount.
+5. The transaction date cannot be later than today.
+6. The requested amount cannot exceed the available fund balance.
+7. Save to create a Draft voucher.
+8. The system creates a PCV control number and generated voucher PDF.
+
+Submit
+1. Open the Draft voucher.
+2. Select Submit.
+3. Accountants are notified.
+
+Accountant review
+1. An Accountant opens Approvals or the voucher list.
+2. The reviewer checks the voucher and either completes review or returns it with remarks.
+3. The preparer cannot review their own voucher.
+4. A returned voucher is marked For Adjustment and must be corrected and submitted again.
+
+Operations Manager approval
+1. Open Approvals.
+2. Review pending vouchers.
+3. Approve the requested amount or enter a lower approved amount.
+4. Enter remarks when reducing an amount.
+5. Decline requires a reason.
+6. Managers cannot approve vouchers they prepared.
+
+Release
+1. After approval, use Print voucher in the Cash Vouchers list. The voucher opens as a PDF in a
+   new browser tab; use the browser's print control to print it.
+2. At cash handover, the assigned cashier enters the recipient's name and selects Release.
+3. Have the receiver sign the printed voucher in the Received By signature area.
+4. The system verifies available balance and posts one cash-disbursement ledger entry.
+5. Do not release the same voucher twice.
+
+Documents and liquidation
+1. After release, a Cashier or Accountant selects Upload signed voucher on the voucher row and
+   uploads a scan or photo of the receiver-signed copy.
+2. Use Upload other documents for the official receipt and any other supporting categories.
+3. Signed-voucher uploads are only accepted after release. The signed copy can be uploaded while
+   the voucher is Released or Pending Liquidation.
+4. Uploads must use approved PDF, JPG, JPEG, or PNG formats and content limits.
+5. An Accountant verifies each document. The uploader cannot verify their own upload.
+6. Include verified vouchers in the liquidation period.
+
+
+8. REPLENISHMENT WORKFLOW
+-------------------------
+Create a replenishment
+1. Open Replenishment slips.
+2. Select Create or New replenishment.
+3. Select an authorized fund.
+4. Enter the requested amount.
+5. Enter a source type:
+   - CHECK
+   - FORECOURT
+   - C-STORE
+   - OTHERS
+6. Enter source particulars.
+7. Enter the required bank/check or adjustment reference for CHECK, FORECOURT, or C-STORE.
+8. Enter the source date for those source types.
+9. Upload at least one supporting document.
+
+Submit for approval
+1. The preparer selects Submit.
+2. Only the preparer can submit a draft or returned slip.
+3. Submitted slips require Operations Manager approval.
+4. Operations Manager can approve, approve a lower amount with remarks, decline with a reason,
+   return for correction, or request additional documents.
+5. The Operations Manager cannot approve a slip they prepared.
+
+Management-initiated replenishment
+1. An Operations Manager creates the slip.
+2. The manager must add source details and supporting documents.
+3. The same manager authorizes the slip directly.
+4. No separate submitted approval step is used.
+
+Record actual receipt
+1. An assigned cashier opens an Approved replenishment.
+2. Enter the actual amount received.
+3. Enter the optional payment reference.
+4. The actual amount cannot exceed the approved amount.
+5. The status becomes Pending Validation.
+
+Independent validation and posting
+1. An Accountant opens the Pending Validation replenishment.
+2. Confirm the source particulars, actual receipt, and supporting documents.
+3. The initiating Accountant cannot validate their own replenishment.
+4. Select Validate and post.
+5. The actual received amount is posted once to the cash ledger.
+6. The status becomes Posted.
+
+
+9. CASH ADVANCE WORKFLOW
+------------------------
+Create
+1. A Cashier or Accountant opens Cash Advances.
+2. Enter fund, requestor, department, purpose, amount, and optional due date.
+3. Submit the request for Operations Manager approval.
+
+Decision
+1. Operations Manager approves the full amount, approves a lower adjusted amount with remarks,
+   or declines with a reason.
+2. The preparer cannot decide their own advance.
+
+Release
+1. A Cashier releases an Approved advance.
+2. Enter the cash recipient.
+3. Confirm there is enough fund balance.
+4. The system posts the released amount to the ledger.
+
+Liquidation
+1. The Cashier or Accountant enters the actual expense amount.
+2. Confirm receipts were submitted and enter liquidation remarks.
+3. The Accountant verifies the liquidation independently.
+4. Used expenses and unreturned cash determine the outstanding balance.
+5. The advance becomes Partially Liquidated until the accountable amount is settled,
+   then becomes Liquidated.
+6. Unused cash can be returned and recorded.
+
+
+10. LIQUIDATION WORKFLOW
+------------------------
+1. Open Liquidation.
+2. A Cashier selects the assigned fund and period start and end.
+3. Add the actual physical-cash count by denomination or enter a cash-count total.
+4. Mandatory voucher documents must already be verified.
+5. The system calculates expected ending cash from beginning balance, replenishments,
+   and released disbursements.
+6. If actual cash differs from expected cash, enter a variance explanation.
+7. Save the liquidation as Draft.
+8. Operations Manager validates it.
+9. The validator cannot validate a liquidation they prepared.
+10. Validation preserves the liquidation and marks its included vouchers Liquidated.
+
+
+11. DOCUMENTS AND THE VIRTUAL PCV REPOSITORY
+--------------------------------------------
+The Documents view shows uploaded files and verification status.
+The Virtual PCV Repository groups documents by PCV control number or replenishment folder.
+
+Document actions:
+1. Preview or download a file.
+2. For an Accountant, verify pending documents.
+3. Check PCV number, payee, amount, signatures, readability, and available receipts.
+4. If all checks pass, mark the document Verified.
+5. If a check fails, record a reason and reject or return the document for correction.
+
+Only permitted PDF, JPG, JPEG, and PNG files are accepted for most document uploads.
+Private document storage and signed download controls protect documents.
+
+
+12. CASH LEDGER
+---------------
+The ledger shows transaction date, type, reference, cash in, cash out, and balance after transaction.
+
+Only an Operations Manager with the ledger reversal permission can reverse the latest eligible
+entry for a fund. The reversal requires a reason and posts a Ledger Reversal entry.
+Opening balances and existing reversal entries are not treated as regular reversible entries.
+
+
+13. RECONCILIATION, ADJUSTMENTS, AND OVERRIDES
+----------------------------------------------
+Cash reconciliation compares the ledger book balance to physical cash for a period.
+Shortages or overages are recorded and must follow system financial controls.
+
+Voucher adjustments
+1. A preparer or permitted Cashier/Accountant requests a corrected amount.
+2. Enter the adjusted amount and reason.
+3. Operations Manager authorizes or declines the request.
+
+Fund adjustments
+1. A request changes authorized or balance values.
+2. Operations Manager authorization is required.
+
+Overrides
+1. Request an override with the transaction, override type, and reason.
+2. Operations Manager authorizes the override with remarks.
+
+
+14. REPORTS
+-----------
+Open Reports and select the report type.
+Available report families include voucher registers, replenishment registers, cash ledger,
+liquidation reports, expense summaries and classifications, advance balances, variances,
+adjustments, overrides, missing documents, verification, approval history, user activity,
+and fund utilization.
+
+When supported, set filters for:
+- Date range
+- Business center
+- Fund
+- Payee
+- Category
+- Status
+
+Download Excel or PDF. Reports remain subject to the user's report permission.
+
+
+15. USER AND SYSTEM ADMINISTRATION
+----------------------------------
+Operations Manager steps:
+1. Open User Management.
+2. Create or activate the required users.
+3. Assign one of:
+   - Operations Manager
+   - Accountant
+   - Cashier
+4. Assign cashiers to the relevant fund.
+5. Open System Settings to maintain business centers, expense categories, document requirements,
+   role permissions, approval limits, and system options as available.
+6. Review the Audit Trail to verify sign-ins and transaction activity.
+
+Do not deactivate a user needed for an unresolved workflow without reviewing the access impact.
+
+
+16. NOTIFICATIONS
+-----------------
+Notifications alert users about submissions, reviews, approvals, adjustments, declines,
+returns, receipt and posting events, liquidation actions, and document requests.
+
+Users can:
+1. Open the notification inbox.
+2. Mark an item as read.
+3. Mark all items as read.
+4. Open the related workflow view.
+
+Unread status is specific to the signed-in user.
+
+
+17. SECURITY AND DATA CONTROLS
+------------------------------
+- Every action is validated against role and permission.
+- A cashier is restricted to assigned funds.
+- Users cannot normally approve or independently verify their own transactions.
+- Remarks are required for declines, returns, reduced approvals, and cash variances.
+- Voucher releases and replenishment postings have posted-once protections.
+- Important actions are written to audit history.
+- Soft workflow states preserve transaction history instead of allowing silent deletion.
+- CSRF and session controls are used for state-changing browser requests.
+- Database credentials and document storage credentials must stay server-side.
+
+
+18. TROUBLESHOOTING
+-------------------
+"Invalid credentials"
+- Verify email and password.
+- Confirm the account is active.
+- Wait if repeated sign-in attempts temporarily triggered throttling.
+
+"Fund is not assigned to this cashier"
+- Ask an Operations Manager to assign the fund or use an assigned fund.
+
+"Insufficient petty cash balance"
+- Check the ledger and available fund balance.
+- Reduce the amount or replenish the fund.
+
+"Mandatory voucher documents are not verified"
+- Open Documents.
+- Upload missing required categories.
+- Ask the Accountant to verify them.
+
+"Supporting documents are required"
+- Upload at least one replenishment support file.
+- Confirm it is PDF, JPG, JPEG, or PNG.
+
+"Only submitted replenishments can be approved"
+- Confirm the slip was submitted and not management-initiated.
+- Management-initiated slips must be authorized by the Operations Manager.
+
+"Cannot approve or verify your own transaction"
+- Ask another authorized user to perform the independent action.
+
+"Document storage unavailable"
+- Production: check private storage configuration and private bucket settings.
+- Local: check the upload folder and server file permissions.
+
+"Database unavailable"
+- Check DATABASE_URL or local SQLite file access.
+- Check the server health endpoint /healthz.
+
+
+19. END-TO-END EXAMPLE
+----------------------
+Example: petty cash voucher
+1. Cashier creates and submits a PCV against an assigned fund.
+2. Accountant reviews it.
+3. Operations Manager approves it.
+4. Cashier releases the approved cash and enters the recipient.
+5. Ledger cash balance decreases.
+6. Cashier uploads the official receipt and signed voucher.
+7. Accountant verifies documents.
+8. Cashier prepares liquidation for the period.
+9. Operations Manager validates the liquidation.
+10. The voucher, ledger entry, documents, notifications, and audit history remain recorded.

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dynatos PCMS - Sign in</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="login-page">
+  <button class="secondary-btn login-theme-toggle theme-toggle" type="button" data-theme-toggle aria-pressed="false">Dark mode</button>
+  <main class="login-card">
+    <div class="login-brand">
+      <img class="login-logo" src="/static/images/dynatos-logo.png" alt="Dynatos Ventures Company Incorporated">
+    </div>
+    <h1>Welcome back</h1>
+    <p>Sign in to your financial control workspace.</p>
+    <form id="loginForm">
+      <label for="loginEmail">Email address</label>
+      <input id="loginEmail" type="email" name="email" autocomplete="username" inputmode="email" required>
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" name="password" autocomplete="current-password" required>
+      <button class="primary-btn login-submit" id="loginSubmit" type="submit">Sign in</button>
+      <div id="loginError" class="error-message" role="alert" aria-live="assertive"></div>
+    </form>
+  </main>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
+
