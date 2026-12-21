@@ -32,15 +32,40 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = Flask(__name__)
-IS_PRODUCTION = os.getenv("APP_ENV", "").lower() == "production"
+default_upload_folder = (
+    os.path.join("/tmp", "pcms-uploads")
+    if os.getenv("VERCEL")
+    else os.path.join(app.root_path, "uploads")
+)
+IS_PRODUCTION = (
+    os.getenv("APP_ENV", "").lower() == "production"
+    or os.getenv("VERCEL_ENV", "").lower() in {"production", "preview"}
+    or os.getenv("VERCEL") == "1"
+)
 configured_secret = os.getenv("SECRET_KEY")
 if IS_PRODUCTION and (not configured_secret or len(configured_secret) < 32):
     raise RuntimeError("SECRET_KEY must be at least 32 characters in production")
 if IS_PRODUCTION and os.getenv("PCMS_DEMO_MODE") != "0":
     raise RuntimeError("PCMS_DEMO_MODE=0 must be explicitly configured for production")
 trusted_hosts = [host.strip() for host in os.getenv("TRUSTED_HOSTS", "").split(",") if host.strip()]
+if not trusted_hosts and os.getenv("VERCEL"):
+    vercel_host = (
+        os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+        or os.getenv("VERCEL_URL")
+        or ""
+    ).strip()
+    if vercel_host:
+        trusted_hosts = [vercel_host]
 database_sslmode = os.getenv("DATABASE_SSLMODE", "require" if IS_PRODUCTION else "prefer")
 public_base_url = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+if not public_base_url and os.getenv("VERCEL"):
+    vercel_host = (
+        os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+        or os.getenv("VERCEL_URL")
+        or ""
+    ).strip()
+    if vercel_host:
+        public_base_url = f"https://{vercel_host}"
 public_url_parts = urlsplit(public_base_url)
 if IS_PRODUCTION and (not trusted_hosts or "*" in trusted_hosts):
     raise RuntimeError("TRUSTED_HOSTS must list the production hostname(s)")
@@ -62,7 +87,7 @@ app.config.update(
     DATABASE_SSLMODE=database_sslmode,
     TRUSTED_HOSTS=trusted_hosts or None,
     PUBLIC_BASE_URL=public_base_url or "http://127.0.0.1:5000",
-    UPLOAD_FOLDER=os.getenv("UPLOAD_FOLDER", os.path.join(app.root_path, "uploads")),
+    UPLOAD_FOLDER=os.getenv("UPLOAD_FOLDER", default_upload_folder),
     MAX_CONTENT_LENGTH=15 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
@@ -536,7 +561,7 @@ def ensure_postgres_replenishment_document_storage(db):
 
 def ensure_postgres_replenishment_compatibility(db):
     columns = (
-        ("approved_amount", "text"),
+        ("approved_amount", "numeric(18,2)"),
         ("initiated_by", "bigint REFERENCES users(id)"),
         ("initiation_type", "text NOT NULL DEFAULT 'CASHIER_INITIATED'"),
         ("initiation_date", "text"),
@@ -557,6 +582,35 @@ def ensure_postgres_replenishment_compatibility(db):
         db.execute(
             f"ALTER TABLE petty_cash_replenishments ADD COLUMN IF NOT EXISTS {name} {definition}"
         )
+    timestamp_columns = ("initiation_date", "approval_date", "receipt_date", "validation_date", "received_at")
+    for name in timestamp_columns:
+        column_type = db.execute(
+            """SELECT data_type FROM information_schema.columns
+            WHERE table_schema=current_schema()
+              AND table_name='petty_cash_replenishments'
+              AND column_name=%s""",
+            (name,),
+        ).fetchone()
+        if column_type and column_type["data_type"] in {"text", "character varying", "character"}:
+            db.execute(
+                f"""ALTER TABLE petty_cash_replenishments
+                ALTER COLUMN {name} TYPE timestamptz
+                USING NULLIF(BTRIM({name}::text), '')::timestamptz"""
+            )
+    for name in ("requested_amount", "approved_amount", "received_amount"):
+        column_type = db.execute(
+            """SELECT data_type FROM information_schema.columns
+            WHERE table_schema=current_schema()
+              AND table_name='petty_cash_replenishments'
+              AND column_name=%s""",
+            (name,),
+        ).fetchone()
+        if column_type and column_type["data_type"] in {"text", "character varying", "character"}:
+            db.execute(
+                f"""ALTER TABLE petty_cash_replenishments
+                ALTER COLUMN {name} TYPE numeric(18,2)
+                USING NULLIF(BTRIM({name}::text), '')::numeric(18,2)"""
+            )
     column_type = db.execute(
         """SELECT data_type FROM information_schema.columns
         WHERE table_schema=current_schema()
@@ -580,7 +634,7 @@ def ensure_postgres_replenishment_compatibility(db):
     db.execute(
         """UPDATE petty_cash_replenishments r
         SET initiated_by=COALESCE(r.initiated_by,r.prepared_by),
-            initiation_date=COALESCE(r.initiation_date,r.request_date::text),
+            initiation_date=COALESCE(r.initiation_date,r.request_date::timestamptz),
             initiation_type=CASE
                 WHEN r.management_initiated=1 THEN 'MANAGEMENT_INITIATED'
                 ELSE COALESCE(r.initiation_type,'CASHIER_INITIATED')

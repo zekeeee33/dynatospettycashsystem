@@ -158,6 +158,83 @@ ALTER TABLE petty_cash_replenishments
   ADD COLUMN IF NOT EXISTS source_reference text,
   ADD COLUMN IF NOT EXISTS source_date date;
 
+DO $$
+DECLARE
+  timestamp_column text;
+  timestamp_type text;
+  amount_column text;
+  amount_type text;
+  management_type text;
+BEGIN
+  FOREACH timestamp_column IN ARRAY ARRAY[
+    'initiation_date',
+    'approval_date',
+    'received_at',
+    'receipt_date',
+    'validation_date'
+  ] LOOP
+    SELECT data_type
+    INTO timestamp_type
+    FROM information_schema.columns
+    WHERE table_schema='pcms'
+      AND table_name='petty_cash_replenishments'
+      AND column_name=timestamp_column;
+
+    IF timestamp_type IN ('text','character varying','character') THEN
+      EXECUTE format(
+        $sql$ALTER TABLE pcms.petty_cash_replenishments
+         ALTER COLUMN %I TYPE timestamptz
+         USING NULLIF(BTRIM(%I::text), '')::timestamptz$sql$,
+        timestamp_column,
+        timestamp_column
+      );
+    END IF;
+  END LOOP;
+
+  FOREACH amount_column IN ARRAY ARRAY[
+    'requested_amount',
+    'approved_amount',
+    'received_amount'
+  ] LOOP
+    SELECT data_type
+    INTO amount_type
+    FROM information_schema.columns
+    WHERE table_schema='pcms'
+      AND table_name='petty_cash_replenishments'
+      AND column_name=amount_column;
+
+    IF amount_type IN ('text','character varying','character') THEN
+      EXECUTE format(
+        $sql$ALTER TABLE pcms.petty_cash_replenishments
+         ALTER COLUMN %I TYPE numeric(18,2)
+         USING NULLIF(BTRIM(%I::text), '')::numeric(18,2)$sql$,
+        amount_column,
+        amount_column
+      );
+    END IF;
+  END LOOP;
+
+  SELECT data_type
+  INTO management_type
+  FROM information_schema.columns
+  WHERE table_schema='pcms'
+    AND table_name='petty_cash_replenishments'
+    AND column_name='management_initiated';
+
+  IF management_type='boolean' THEN
+    EXECUTE
+      $sql$ALTER TABLE pcms.petty_cash_replenishments
+       ALTER COLUMN management_initiated TYPE smallint
+       USING CASE WHEN management_initiated THEN 1 ELSE 0 END$sql$;
+  ELSIF management_type IN ('text','character varying','character') THEN
+    EXECUTE
+      $sql$ALTER TABLE pcms.petty_cash_replenishments
+       ALTER COLUMN management_initiated TYPE smallint
+       USING CASE WHEN LOWER(BTRIM(management_initiated)) IN ('1', 'true', 't') THEN 1 ELSE 0 END$sql$;
+  END IF;
+END
+$$;
+
 CREATE TABLE IF NOT EXISTS petty_cash_liquidations (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   control_number text UNIQUE NOT NULL,
@@ -852,6 +929,26 @@ ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 
 -- Exactly three roles remain in use. Managers receive full access.
+DO $$
+DECLARE
+  policy_row record;
+BEGIN
+  FOR policy_row IN
+    SELECT schemaname, tablename, policyname
+    FROM pg_policies
+    WHERE schemaname='pcms'
+      AND left(policyname,5)='pcms_'
+  LOOP
+    EXECUTE format(
+      'DROP POLICY %I ON %I.%I',
+      policy_row.policyname,
+      policy_row.schemaname,
+      policy_row.tablename
+    );
+  END LOOP;
+END
+$$;
+
 CREATE POLICY pcms_roles_manager_read ON roles FOR SELECT USING (is_pcms_manager());
 CREATE POLICY pcms_users_manager_all ON users
   FOR ALL USING (is_pcms_manager())
