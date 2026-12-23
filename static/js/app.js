@@ -361,6 +361,7 @@
     $("#closeFundDialog")?.addEventListener("click", closeFundDialog);
     $("#cancelFundDialog")?.addEventListener("click", closeFundDialog);
     $("#addBusinessCenterBtn")?.addEventListener("click", () => addBusinessCenter($("#fundBusinessCenter")));
+    $("#addExpenseCategoryBtn")?.addEventListener("click", () => addExpenseCategory($("#categorySelect")));
     $("#fundForm")?.addEventListener("submit", (event) => {
       event.preventDefault();
       submitFund(event.currentTarget);
@@ -1020,6 +1021,7 @@
         "Categories available when preparing vouchers.",
         ["Category", "Status"],
         data.categories.map(row => `<tr><td>${esc(row.name)}</td><td><span class="status ${row.active ? "approved" : "voided"}">${row.active ? "Active" : "Inactive"}</span></td></tr>`),
+        '<button type="button" class="secondary-btn" id="addExpenseCategorySettingsBtn">Add expense category</button>',
       )}
       ${section(
         "Role permissions",
@@ -1030,6 +1032,35 @@
         ),
       )}`;
     $("#addBusinessCenterSettingsBtn", content)?.addEventListener("click", () => addBusinessCenter(null, true));
+    $("#addExpenseCategorySettingsBtn", content)?.addEventListener("click", () => addExpenseCategory(null, true));
+  }
+
+  async function addExpenseCategory(select, refreshSettings = false) {
+    const values = await openActionDialog({
+      title: "Add expense category",
+      eyebrow: "Expense category",
+      submitLabel: "Create category",
+      fields: [{name: "name", label: "Category name", required: true}],
+    });
+    if (!values) return;
+    try {
+      const result = await api("/api/categories", {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+      const category = result.category;
+      if (select) {
+        const option = document.createElement("option");
+        option.value = String(category.id);
+        option.textContent = category.name;
+        select.append(option);
+        select.value = option.value;
+      }
+      toast(`Expense category ${category.name} created`);
+      if (refreshSettings) showView("settings");
+    } catch (error) {
+      toast(error.message);
+    }
   }
 
   async function addBusinessCenter(select, refreshSettings = false) {
@@ -1237,8 +1268,9 @@
 
   async function openVoucherDialog() {
     const [fundData, categoryData] = await Promise.all([api("/api/funds"), api("/api/categories")]);
-    $("#fundSelect").innerHTML=fundData.funds.map(r=>`<option value="${r.id}">${r.fund_code} - ${r.fund_name}</option>`).join("");
-    $("#categorySelect").innerHTML=categoryData.categories.map(r=>`<option value="${r.id}">${r.name}</option>`).join("");
+    $("#fundSelect").innerHTML=fundData.funds.map(r=>`<option value="${esc(r.id)}">${esc(r.fund_code)} - ${esc(r.fund_name)}</option>`).join("");
+    $("#categorySelect").innerHTML=categoryData.categories.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");
+    $("#addExpenseCategoryBtn").hidden = currentUser.role !== "OPERATIONS MANAGER";
     $("#transactionDate").value=new Date().toISOString().slice(0,10);
     const dialog=$("#voucherDialog");
     dialog.showModal();

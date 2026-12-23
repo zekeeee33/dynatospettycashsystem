@@ -80,7 +80,13 @@
         <label>Requestor<input name="requestor" required></label>
         <label>Department<input name="department" required></label>
         <label>Payee<input name="payee" required></label>
-        <label>Expense category<select name="category_id" id="categorySelect" required></select></label>
+        <div class="select-add-field">
+          <label for="categorySelect">Expense category</label>
+          <div class="select-add-control">
+            <select name="category_id" id="categorySelect" required></select>
+            <button type="button" class="action-btn" id="addExpenseCategoryBtn" hidden>Add</button>
+          </div>
+        </div>
         <label>Reference number<input name="reference_number"></label>
         <label>Amount requested<input type="number" name="amount_requested" step="0.01" min="0.01" required></label>
         <label class="span-2">Particulars<textarea name="particulars" required></textarea></label>
@@ -95,9 +101,9 @@
         <button type="button" class="icon-btn" id="closeFundDialog" aria-label="Close">×</button>
       </div>
       <div class="form-grid">
-        <div class="business-center-field">
+        <div class="select-add-field">
           <label for="fundBusinessCenter">Business center</label>
-          <div class="business-center-control">
+          <div class="select-add-control">
             <select name="business_center_id" id="fundBusinessCenter" required></select>
             <button type="button" class="action-btn" id="addBusinessCenterBtn" hidden>Add</button>
           </div>

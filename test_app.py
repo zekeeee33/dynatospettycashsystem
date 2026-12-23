@@ -198,6 +198,7 @@ class PCMSAcceptanceTests(unittest.TestCase):
         self.assertIn(b'id="fundDialog"', response.data)
         self.assertIn(b'name="business_center_id"', response.data)
         self.assertIn(b'id="addBusinessCenterBtn"', response.data)
+        self.assertIn(b'id="addExpenseCategoryBtn"', response.data)
         self.assertIn(b'name="fund_code"', response.data)
         self.assertIn(b'name="authorized_amount"', response.data)
         self.assertIn(b'data-theme-toggle', response.data)
@@ -231,6 +232,23 @@ class PCMSAcceptanceTests(unittest.TestCase):
             "code": "NORTH",
             "name": "North Center",
         })
+        self.assertEqual(response.status_code, 403)
+
+    def test_operations_manager_can_create_expense_categories(self):
+        self.login("manager@dynatos.local", "manager123")
+        created = self.post_json("/api/categories", {"name": "  Travel  "})
+        self.assertEqual(created.status_code, 201, created.get_json())
+        category = created.get_json()["category"]
+        self.assertEqual(category["name"], "Travel")
+        categories = self.client.get("/api/settings").get_json()["categories"]
+        self.assertTrue(any(row["id"] == category["id"] for row in categories))
+
+        duplicate = self.post_json("/api/categories", {"name": "Travel"})
+        self.assertEqual(duplicate.status_code, 409)
+
+    def test_non_manager_cannot_create_expense_categories(self):
+        self.login()
+        response = self.post_json("/api/categories", {"name": "Travel"})
         self.assertEqual(response.status_code, 403)
 
     def test_app_shell_includes_generic_action_dialog_without_browser_prompts(self):
