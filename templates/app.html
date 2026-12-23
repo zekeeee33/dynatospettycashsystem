@@ -95,9 +95,13 @@
         <button type="button" class="icon-btn" id="closeFundDialog" aria-label="Close">×</button>
       </div>
       <div class="form-grid">
-        <label>Business center
-          <select name="business_center_id" id="fundBusinessCenter" required></select>
-        </label>
+        <div class="business-center-field">
+          <label for="fundBusinessCenter">Business center</label>
+          <div class="business-center-control">
+            <select name="business_center_id" id="fundBusinessCenter" required></select>
+            <button type="button" class="action-btn" id="addBusinessCenterBtn" hidden>Add</button>
+          </div>
+        </div>
         <label>Fund code
           <input name="fund_code" id="fundCode" maxlength="40" required>
         </label>

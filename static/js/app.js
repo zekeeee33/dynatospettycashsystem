@@ -360,6 +360,7 @@
     });
     $("#closeFundDialog")?.addEventListener("click", closeFundDialog);
     $("#cancelFundDialog")?.addEventListener("click", closeFundDialog);
+    $("#addBusinessCenterBtn")?.addEventListener("click", () => addBusinessCenter($("#fundBusinessCenter")));
     $("#fundForm")?.addEventListener("submit", (event) => {
       event.preventDefault();
       submitFund(event.currentTarget);
@@ -1001,9 +1002,9 @@
   async function renderSettings(content) {
     const data = await api("/api/settings");
     const permissionData = await api("/api/roles/permissions");
-    const section = (title, description, headers, rows) => `
+    const section = (title, description, headers, rows, action = "") => `
       <section class="panel settings-panel">
-        <div class="panel-header settings-header"><div><h2>${esc(title)}</h2><p>${esc(description)}</p></div></div>
+        <div class="panel-header settings-header"><div><h2>${esc(title)}</h2><p>${esc(description)}</p></div>${action}</div>
         ${tableMarkup(headers, rows)}
       </section>`;
     content.innerHTML = `
@@ -1012,6 +1013,7 @@
         "Locations associated with petty cash funds.",
         ["Code", "Name", "Status"],
         data.business_centers.map(row => `<tr><td><strong>${esc(row.code)}</strong></td><td>${esc(row.name)}</td><td><span class="status ${row.active ? "approved" : "voided"}">${row.active ? "Active" : "Inactive"}</span></td></tr>`),
+        '<button type="button" class="secondary-btn" id="addBusinessCenterSettingsBtn">Add business center</button>',
       )}
       ${section(
         "Expense categories",
@@ -1027,6 +1029,38 @@
           `<tr><td class="role-name">${esc(role)}</td><td><div class="permission-list">${permissions.map(permission => `<span class="permission-chip">${esc(permission)}</span>`).join("")}</div></td></tr>`,
         ),
       )}`;
+    $("#addBusinessCenterSettingsBtn", content)?.addEventListener("click", () => addBusinessCenter(null, true));
+  }
+
+  async function addBusinessCenter(select, refreshSettings = false) {
+    const values = await openActionDialog({
+      title: "Add business center",
+      eyebrow: "Business center",
+      submitLabel: "Create business center",
+      fields: [
+        {name: "code", label: "Center code", required: true},
+        {name: "name", label: "Center name", required: true},
+      ],
+    });
+    if (!values) return;
+    try {
+      const result = await api("/api/business-centers", {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+      const center = result.business_center;
+      if (select) {
+        const option = document.createElement("option");
+        option.value = String(center.id);
+        option.textContent = center.name;
+        select.append(option);
+        select.value = option.value;
+      }
+      toast(`Business center ${center.name} created`);
+      if (refreshSettings) showView("settings");
+    } catch (error) {
+      toast(error.message);
+    }
   }
 
   async function pickFund() {
@@ -1137,6 +1171,7 @@
     try {
       const [settings, users] = await Promise.all([api("/api/settings"), api("/api/users")]);
       $("#fundForm").reset();
+      $("#addBusinessCenterBtn").hidden = currentUser.role !== "OPERATIONS MANAGER";
       $("#fundBusinessCenter").innerHTML = settings.business_centers
         .map(center => `<option value="${esc(center.id)}">${esc(center.name)}</option>`)
         .join("");

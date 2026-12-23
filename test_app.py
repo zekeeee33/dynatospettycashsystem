@@ -197,9 +197,41 @@ class PCMSAcceptanceTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'id="fundDialog"', response.data)
         self.assertIn(b'name="business_center_id"', response.data)
+        self.assertIn(b'id="addBusinessCenterBtn"', response.data)
         self.assertIn(b'name="fund_code"', response.data)
         self.assertIn(b'name="authorized_amount"', response.data)
         self.assertIn(b'data-theme-toggle', response.data)
+
+    def test_operations_manager_can_create_business_centers(self):
+        self.login("manager@dynatos.local", "manager123")
+        created = self.post_json("/api/business-centers", {
+            "code": " north ",
+            "name": "North Center",
+        })
+        self.assertEqual(created.status_code, 201, created.get_json())
+        center = created.get_json()["business_center"]
+        self.assertEqual(center["code"], "NORTH")
+        self.assertEqual(center["name"], "North Center")
+        settings = self.client.get("/api/settings")
+        centers = settings.get_json()["business_centers"]
+        self.assertTrue(any(
+            row["id"] == center["id"] and row["code"] == center["code"]
+            for row in centers
+        ))
+
+        duplicate = self.post_json("/api/business-centers", {
+            "code": "NORTH",
+            "name": "Duplicate",
+        })
+        self.assertEqual(duplicate.status_code, 409)
+
+    def test_non_manager_cannot_create_business_centers(self):
+        self.login()
+        response = self.post_json("/api/business-centers", {
+            "code": "NORTH",
+            "name": "North Center",
+        })
+        self.assertEqual(response.status_code, 403)
 
     def test_app_shell_includes_generic_action_dialog_without_browser_prompts(self):
         self.login()
